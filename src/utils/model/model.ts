@@ -49,7 +49,7 @@ export function getSmallFastModel(): ModelName {
     return process.env.MISTRAL_MODEL || 'ministral-3b-latest'
   }
   // For OpenAI provider, use OPENAI_MODEL or a sensible default
-  if (getAPIProvider() === 'openai') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu') {
     return process.env.OPENAI_MODEL || 'gpt-4o-mini'
   }
   // For GitHub Copilot provider
@@ -95,7 +95,7 @@ export function getUserSpecifiedModelSetting(): ModelSetting | undefined {
     specifiedModel =
       (provider === 'gemini' ? process.env.GEMINI_MODEL : undefined) ||
       (provider === 'mistral' ? process.env.MISTRAL_MODEL : undefined) ||
-      (provider === 'openai' || provider === 'gemini' || provider === 'mistral' || provider === 'github' ? process.env.OPENAI_MODEL : undefined) ||
+      (provider === 'openai' || provider === 'qiniu' || provider === 'gemini' || provider === 'mistral' || provider === 'github' ? process.env.OPENAI_MODEL : undefined) ||
       (provider === 'firstParty' ? process.env.ANTHROPIC_MODEL : undefined) ||
       setting ||
       undefined
@@ -147,7 +147,7 @@ export function getDefaultOpusModel(): ModelName {
     return process.env.MISTRAL_MODEL || 'devstral-latest'
   }
   // OpenAI provider: use user-specified model or default
-  if (getAPIProvider() === 'openai') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu') {
     return process.env.OPENAI_MODEL || 'gpt-4o'
   }
   // Codex provider: use user-specified model or default to gpt-5.4
@@ -181,7 +181,7 @@ export function getDefaultSonnetModel(): ModelName {
     return process.env.MISTRAL_MODEL || 'mistral-medium-latest'
   }
   // OpenAI provider
-  if (getAPIProvider() === 'openai') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu') {
     return process.env.OPENAI_MODEL || 'gpt-4o'
   }
   // Codex provider
@@ -209,7 +209,7 @@ export function getDefaultHaikuModel(): ModelName {
     return process.env.MISTRAL_MODEL || 'ministral-3b-latest'
   }
   // OpenAI provider
-  if (getAPIProvider() === 'openai') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu') {
     return process.env.OPENAI_MODEL || 'gpt-4o-mini'
   }
   // Codex provider
@@ -285,7 +285,7 @@ export function getDefaultMainLoopModelSetting(): ModelName | ModelAlias {
     return process.env.MISTRAL_MODEL || 'devstral-latest'
   }
   // OpenAI provider: always use the configured OpenAI model
-  if (getAPIProvider() === 'openai') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu') {
     return process.env.OPENAI_MODEL || 'gpt-4o'
   }
   // Codex provider: always use the configured Codex model (default gpt-5.4)
@@ -472,7 +472,7 @@ export function renderModelSetting(setting: ModelName | ModelAlias): string {
  */
 export function getPublicModelDisplayName(model: ModelName): string | null {
   // For OpenAI/Gemini/Codex/GitHub providers, show the actual model name not a Claude alias
-  if (getAPIProvider() === 'openai' || getAPIProvider() === 'gemini' || getAPIProvider() === 'codex' || getAPIProvider() === 'github') {
+  if (getAPIProvider() === 'openai' || getAPIProvider() === 'qiniu' || getAPIProvider() === 'gemini' || getAPIProvider() === 'codex' || getAPIProvider() === 'github') {
     // Return display names for known GitHub Copilot models
     const copilotModelNames: Record<string, string> = {
       'gpt-5.4': 'GPT-5.4',

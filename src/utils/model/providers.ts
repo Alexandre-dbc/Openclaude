@@ -8,6 +8,7 @@ export type APIProvider =
   | 'vertex'
   | 'foundry'
   | 'openai'
+  | 'qiniu'
   | 'gemini'
   | 'github'
   | 'codex'
@@ -18,6 +19,12 @@ export type APIProvider =
 export function getAPIProvider(): APIProvider {
   if (isEnvTruthy(process.env.NVIDIA_NIM)) {
     return 'nvidia-nim'
+  }
+  if (
+    isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU) ||
+    isEnvTruthy(process.env.QINIU_API_KEY)
+  ) {
+    return 'qiniu'
   }
   if (isEnvTruthy(process.env.MINIMAX_API_KEY)) {
     return 'minimax'

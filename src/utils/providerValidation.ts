@@ -86,6 +86,7 @@ export async function getProviderValidationError(
 ): Promise<string | null> {
   const secretSource = env
   const useOpenAI = isEnvTruthy(env.CLAUDE_CODE_USE_OPENAI)
+  const useQiniu = isEnvTruthy(env.CLAUDE_CODE_USE_QINIU)
   const useGithub = isEnvTruthy(env.CLAUDE_CODE_USE_GITHUB)
 
   if (isEnvTruthy(env.CLAUDE_CODE_USE_GEMINI)) {
@@ -149,10 +150,14 @@ export async function getProviderValidationError(
     return null
   }
 
-  if (!env.OPENAI_API_KEY && !isLocalProviderUrl(request.baseUrl)) {
+  const effectiveOpenAIKey = env.OPENAI_API_KEY ?? (useQiniu ? env.QINIU_API_KEY : undefined)
+  if (!effectiveOpenAIKey && !isLocalProviderUrl(request.baseUrl)) {
     const hasGithubToken = !!(env.GITHUB_TOKEN?.trim() || env.GH_TOKEN?.trim())
     if (useGithub && hasGithubToken) {
       return null
+    }
+    if (useQiniu) {
+      return 'QINIU_API_KEY is required when CLAUDE_CODE_USE_QINIU=1 and OPENAI_BASE_URL is not local.'
     }
     return getOpenAIMissingKeyMessage()
   }

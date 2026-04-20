@@ -39,11 +39,14 @@ export const DEFAULT_GEMINI_BASE_URL =
 export const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash'
 export const DEFAULT_MISTRAL_BASE_URL = 'https://api.mistral.ai/v1'
 export const DEFAULT_MISTRAL_MODEL = 'devstral-latest'
+export const DEFAULT_QINIU_BASE_URL = 'https://api.qnaigc.com/v1'
+export const DEFAULT_QINIU_MODEL = 'deepseek-v3'
 
 const PROFILE_ENV_KEYS = [
   'CLAUDE_CODE_USE_OPENAI',
   'CLAUDE_CODE_USE_GEMINI',
   'CLAUDE_CODE_USE_MISTRAL',
+  'CLAUDE_CODE_USE_QINIU',
   'CLAUDE_CODE_USE_BEDROCK',
   'CLAUDE_CODE_USE_VERTEX',
   'CLAUDE_CODE_USE_FOUNDRY',
@@ -69,6 +72,7 @@ const PROFILE_ENV_KEYS = [
   'MISTRAL_BASE_URL',
   'MISTRAL_API_KEY',
   'MISTRAL_MODEL',
+  'QINIU_API_KEY',
 ] as const
 
 const SECRET_ENV_KEYS = [
@@ -79,9 +83,10 @@ const SECRET_ENV_KEYS = [
   'NVIDIA_API_KEY',
   'MINIMAX_API_KEY',
   'MISTRAL_API_KEY',
+  'QINIU_API_KEY',
 ] as const
 
-export type ProviderProfile = 'openai' | 'ollama' | 'codex' | 'gemini' | 'atomic-chat' | 'nvidia-nim' | 'minimax' | 'mistral'
+export type ProviderProfile = 'openai' | 'ollama' | 'codex' | 'gemini' | 'atomic-chat' | 'nvidia-nim' | 'minimax' | 'mistral' | 'qiniu'
 
 export type ProfileEnv = {
   OPENAI_BASE_URL?: string
@@ -104,6 +109,7 @@ export type ProfileEnv = {
   MISTRAL_BASE_URL?: string
   MISTRAL_API_KEY?: string
   MISTRAL_MODEL?: string
+  QINIU_API_KEY?: string
 }
 
 export type ProfileFile = {
@@ -120,7 +126,8 @@ type SecretValueSource = Partial<
     | 'GOOGLE_API_KEY'
     | 'NVIDIA_API_KEY'
     | 'MINIMAX_API_KEY'
-    | 'MISTRAL_API_KEY',
+    | 'MISTRAL_API_KEY'
+    | 'QINIU_API_KEY',
     string | undefined
   >
 >
@@ -147,7 +154,8 @@ export function isProviderProfile(value: unknown): value is ProviderProfile {
     value === 'atomic-chat' ||
     value === 'nvidia-nim' ||
     value === 'minimax' ||
-    value === 'mistral'
+    value === 'mistral' ||
+    value === 'qiniu'
   )
 }
 
@@ -394,6 +402,37 @@ export function buildMistralProfileEnv(options: {
   return env
 }
 
+export function buildQiniuProfileEnv(options: {
+  model?: string | null
+  baseUrl?: string | null
+  apiKey?: string | null
+  processEnv?: NodeJS.ProcessEnv
+}): ProfileEnv | null {
+  const processEnv = options.processEnv ?? process.env
+  const key = sanitizeApiKey(options.apiKey ?? processEnv.QINIU_API_KEY)
+  if (!key) {
+    return null
+  }
+
+  const secretSource: SecretValueSource = {
+    QINIU_API_KEY: key,
+    OPENAI_API_KEY: key,
+  }
+
+  return {
+    OPENAI_BASE_URL:
+      sanitizeProviderConfigValue(options.baseUrl, secretSource) ||
+      sanitizeProviderConfigValue(processEnv.OPENAI_BASE_URL, secretSource) ||
+      DEFAULT_QINIU_BASE_URL,
+    OPENAI_MODEL:
+      sanitizeProviderConfigValue(options.model, secretSource) ||
+      sanitizeProviderConfigValue(processEnv.OPENAI_MODEL, secretSource) ||
+      DEFAULT_QINIU_MODEL,
+    OPENAI_API_KEY: key,
+    QINIU_API_KEY: key,
+  }
+}
+
 export function buildCodexOAuthProfileEnv(
   tokens: {
     accessToken: string
@@ -502,6 +541,7 @@ export function hasExplicitProviderSelection(
 
   return (
     isEnvTruthy(processEnv.CLAUDE_CODE_USE_OPENAI) ||
+    isEnvTruthy(processEnv.CLAUDE_CODE_USE_QINIU) ||
     isEnvTruthy(processEnv.CLAUDE_CODE_USE_GITHUB) ||
     isEnvTruthy(processEnv.CLAUDE_CODE_USE_GEMINI) ||
     isEnvTruthy(processEnv.CLAUDE_CODE_USE_MISTRAL) ||
@@ -703,6 +743,65 @@ export async function buildLaunchEnv(options: {
     delete env.CODEX_API_KEY
     delete env.CHATGPT_ACCOUNT_ID
     delete env.CODEX_ACCOUNT_ID
+
+    return env
+  }
+
+  if (options.profile === 'qiniu') {
+    const env: NodeJS.ProcessEnv = {
+      ...processEnv,
+      CLAUDE_CODE_USE_QINIU: '1',
+      CLAUDE_CODE_USE_OPENAI: '1',
+    }
+
+    delete env.CLAUDE_CODE_USE_MISTRAL
+    delete env.CLAUDE_CODE_USE_GEMINI
+    delete env.CLAUDE_CODE_USE_GITHUB
+    delete env.CLAUDE_CODE_USE_BEDROCK
+    delete env.CLAUDE_CODE_USE_VERTEX
+    delete env.CLAUDE_CODE_USE_FOUNDRY
+
+    const shellQiniuKey = sanitizeApiKey(processEnv.QINIU_API_KEY)
+    const persistedQiniuKey = sanitizeApiKey(persistedEnv.QINIU_API_KEY)
+    const qiniuKey = shellQiniuKey || persistedQiniuKey
+    if (qiniuKey) {
+      env.QINIU_API_KEY = qiniuKey
+      env.OPENAI_API_KEY = qiniuKey
+    } else {
+      delete env.QINIU_API_KEY
+      delete env.OPENAI_API_KEY
+    }
+
+    env.OPENAI_BASE_URL =
+      sanitizeProviderConfigValue(processEnv.OPENAI_BASE_URL, {
+        QINIU_API_KEY: qiniuKey,
+      }) ||
+      sanitizeProviderConfigValue(persistedEnv.OPENAI_BASE_URL, {
+        QINIU_API_KEY: qiniuKey,
+      }) ||
+      DEFAULT_QINIU_BASE_URL
+
+    env.OPENAI_MODEL =
+      sanitizeProviderConfigValue(processEnv.OPENAI_MODEL, {
+        QINIU_API_KEY: qiniuKey,
+      }) ||
+      sanitizeProviderConfigValue(persistedEnv.OPENAI_MODEL, {
+        QINIU_API_KEY: qiniuKey,
+      }) ||
+      DEFAULT_QINIU_MODEL
+
+    delete env.CODEX_API_KEY
+    delete env.CHATGPT_ACCOUNT_ID
+    delete env.CODEX_ACCOUNT_ID
+    delete env.GEMINI_API_KEY
+    delete env.GEMINI_AUTH_MODE
+    delete env.GEMINI_ACCESS_TOKEN
+    delete env.GEMINI_MODEL
+    delete env.GEMINI_BASE_URL
+    delete env.GOOGLE_API_KEY
+    delete env.MISTRAL_API_KEY
+    delete env.MISTRAL_BASE_URL
+    delete env.MISTRAL_MODEL
 
     return env
   }

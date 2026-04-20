@@ -74,6 +74,7 @@ type SecretValueSource = Partial<{
   GOOGLE_API_KEY: string
   GEMINI_ACCESS_TOKEN: string
   MISTRAL_API_KEY: string
+  QINIU_API_KEY: string
 }>
 
 const GITHUB_COPILOT_BASE = 'https://api.githubcopilot.com'
@@ -108,6 +109,10 @@ function isGithubModelsMode(): boolean {
 
 function isMistralMode(): boolean {
   return isEnvTruthy(process.env.CLAUDE_CODE_USE_MISTRAL)
+}
+
+function isQiniuMode(): boolean {
+  return isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU)
 }
 
 function filterAnthropicHeaders(
@@ -1392,10 +1397,13 @@ class OpenAIShimMessages {
 
     const isGemini = isGeminiMode()
     const isMiniMax = !!process.env.MINIMAX_API_KEY
+    const isQiniu = isQiniuMode() || !!process.env.QINIU_API_KEY
     const apiKey =
       this.providerOverride?.apiKey ??
       process.env.OPENAI_API_KEY ??
-      (isMiniMax ? process.env.MINIMAX_API_KEY : '')
+      (isQiniu ? process.env.QINIU_API_KEY : undefined) ??
+      (isMiniMax ? process.env.MINIMAX_API_KEY : undefined) ??
+      ''
     // Detect Azure endpoints by hostname (not raw URL) to prevent bypass via
     // path segments like https://evil.com/cognitiveservices.azure.com/
     let isAzure = false
@@ -1937,6 +1945,10 @@ export function createOpenAIShimClient(options: {
     if (process.env.MISTRAL_MODEL) {
       process.env.OPENAI_MODEL = process.env.MISTRAL_MODEL
     }
+  } else if (isQiniuMode()) {
+    process.env.OPENAI_BASE_URL ??= 'https://api.qnaigc.com/v1'
+    process.env.OPENAI_API_KEY ??= process.env.QINIU_API_KEY ?? ''
+    process.env.OPENAI_MODEL ??= 'deepseek-v3'
   } else if (isEnvTruthy(process.env.CLAUDE_CODE_USE_GITHUB)) {
     process.env.OPENAI_BASE_URL ??= GITHUB_COPILOT_BASE
     process.env.OPENAI_API_KEY ??=

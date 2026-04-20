@@ -87,6 +87,7 @@ function detectProvider(): { name: string; model: string; baseUrl: string; isLoc
   const useGemini = process.env.CLAUDE_CODE_USE_GEMINI === '1' || process.env.CLAUDE_CODE_USE_GEMINI === 'true'
   const useGithub = process.env.CLAUDE_CODE_USE_GITHUB === '1' || process.env.CLAUDE_CODE_USE_GITHUB === 'true'
   const useOpenAI = process.env.CLAUDE_CODE_USE_OPENAI === '1' || process.env.CLAUDE_CODE_USE_OPENAI === 'true'
+  const useQiniu = process.env.CLAUDE_CODE_USE_QINIU === '1' || process.env.CLAUDE_CODE_USE_QINIU === 'true'
   const useMistral = process.env.CLAUDE_CODE_USE_MISTRAL === '1' || process.env.CLAUDE_CODE_USE_MISTRAL === 'true'
 
   if (useGemini) {
@@ -106,6 +107,12 @@ function detectProvider(): { name: string; model: string; baseUrl: string; isLoc
     const baseUrl =
       process.env.OPENAI_BASE_URL || 'https://api.githubcopilot.com'
     return { name: 'GitHub Copilot', model, baseUrl, isLocal: false }
+  }
+
+  if (useQiniu) {
+    const model = process.env.OPENAI_MODEL || 'deepseek-v3'
+    const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.qnaigc.com/v1'
+    return { name: 'qiniu', model, baseUrl, isLocal: false }
   }
 
   if (useOpenAI) {

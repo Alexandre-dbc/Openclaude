@@ -7,7 +7,9 @@ import {
 
 const originalEnv = {
   CLAUDE_CODE_USE_OPENAI: process.env.CLAUDE_CODE_USE_OPENAI,
+  CLAUDE_CODE_USE_QINIU: process.env.CLAUDE_CODE_USE_QINIU,
   OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  QINIU_API_KEY: process.env.QINIU_API_KEY,
   OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
   CLAUDE_CODE_USE_GEMINI: process.env.CLAUDE_CODE_USE_GEMINI,
   GEMINI_API_KEY: process.env.GEMINI_API_KEY,
@@ -27,7 +29,9 @@ function restoreEnv(key: string, value: string | undefined): void {
 
 afterEach(() => {
   restoreEnv('CLAUDE_CODE_USE_OPENAI', originalEnv.CLAUDE_CODE_USE_OPENAI)
+  restoreEnv('CLAUDE_CODE_USE_QINIU', originalEnv.CLAUDE_CODE_USE_QINIU)
   restoreEnv('OPENAI_API_KEY', originalEnv.OPENAI_API_KEY)
+  restoreEnv('QINIU_API_KEY', originalEnv.QINIU_API_KEY)
   restoreEnv('OPENAI_BASE_URL', originalEnv.OPENAI_BASE_URL)
   restoreEnv('CLAUDE_CODE_USE_GEMINI', originalEnv.CLAUDE_CODE_USE_GEMINI)
   restoreEnv('GEMINI_API_KEY', originalEnv.GEMINI_API_KEY)
@@ -95,6 +99,18 @@ test('openai missing key error includes recovery guidance and config locations',
   )
   expect(message).toContain('Saved startup settings can come from')
   expect(message).toContain('.openclaude-profile.json')
+})
+
+test('qiniu mode requires QINIU_API_KEY for remote endpoints', async () => {
+  process.env.CLAUDE_CODE_USE_OPENAI = '1'
+  process.env.CLAUDE_CODE_USE_QINIU = '1'
+  process.env.OPENAI_BASE_URL = 'https://api.qnaigc.com/v1'
+  delete process.env.OPENAI_API_KEY
+  delete process.env.QINIU_API_KEY
+
+  await expect(getProviderValidationError(process.env)).resolves.toBe(
+    'QINIU_API_KEY is required when CLAUDE_CODE_USE_QINIU=1 and OPENAI_BASE_URL is not local.',
+  )
 })
 
 test('startup provider validation allows interactive recovery', () => {

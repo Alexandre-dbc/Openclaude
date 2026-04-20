@@ -6,6 +6,7 @@ import { getAPIProvider } from './providers.js'
 const DISCOVERY_TIMEOUT_MS = 5000
 const DISCOVERED_MODEL_DESCRIPTION =
   'Discovered from OpenAI-compatible endpoint'
+const QINIU_DISCOVERY_FALLBACK_MODEL = 'deepseek-v3'
 
 type OpenAIModelsResponse = {
   data?: Array<{
@@ -20,6 +21,12 @@ type OllamaTagsResponse = {
 }
 
 function getNormalizedOpenAIBaseUrl(): string {
+  if (getAPIProvider() === 'qiniu') {
+    return (
+      process.env.OPENAI_BASE_URL ??
+      'https://api.qnaigc.com/v1'
+    ).replace(/\/+$/, '')
+  }
   return (
     process.env.OPENAI_BASE_URL ??
     process.env.OPENAI_API_BASE ??
@@ -40,7 +47,11 @@ function isAzureOpenAIBaseUrl(baseUrl: string): boolean {
 }
 
 function getOpenAIAuthHeaders(baseUrl: string): Record<string, string> {
-  const apiKey = process.env.OPENAI_API_KEY?.trim()
+  const apiKey = (
+    getAPIProvider() === 'qiniu'
+      ? process.env.QINIU_API_KEY?.trim() ?? process.env.OPENAI_API_KEY?.trim()
+      : process.env.OPENAI_API_KEY?.trim()
+  )
   if (!apiKey) {
     return {}
   }
@@ -162,7 +173,8 @@ async function fetchOllamaModels(
 export async function discoverOpenAICompatibleModelOptions(): Promise<
   ModelOption[]
 > {
-  if (getAPIProvider() !== 'openai') {
+  const provider = getAPIProvider()
+  if (provider !== 'openai' && provider !== 'qiniu') {
     return []
   }
 
@@ -179,6 +191,10 @@ export async function discoverOpenAICompatibleModelOptions(): Promise<
     if (ollamaTagsUrl) {
       discoveredModelNames = await fetchOllamaModels(ollamaTagsUrl, headers)
     }
+  }
+
+  if (provider === 'qiniu' && discoveredModelNames.length === 0) {
+    discoveredModelNames = [QINIU_DISCOVERY_FALLBACK_MODEL]
   }
 
   return discoveredModelNames.map(modelName => ({

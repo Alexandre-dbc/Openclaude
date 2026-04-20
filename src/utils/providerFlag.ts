@@ -8,6 +8,7 @@
  *   openclaude --provider openai --model gpt-4o
  *   openclaude --provider gemini --model gemini-2.0-flash
  *   openclaude --provider mistral --model ministral-3b-latest
+ *   openclaude --provider qiniu --model deepseek-v3
  *   openclaude --provider ollama --model llama3.2
  *   openclaude --provider anthropic   (default, no-op)
  */
@@ -23,6 +24,7 @@ export const VALID_PROVIDERS = [
   'ollama',
   'nvidia-nim',
   'minimax',
+  'qiniu',
 ] as const
 
 export type ProviderFlagName = (typeof VALID_PROVIDERS)[number]
@@ -85,6 +87,7 @@ export function applyProviderFlag(
   delete process.env.CLAUDE_CODE_USE_GEMINI
   delete process.env.CLAUDE_CODE_USE_MISTRAL
   delete process.env.CLAUDE_CODE_USE_GITHUB
+  delete process.env.CLAUDE_CODE_USE_QINIU
   delete process.env.CLAUDE_CODE_USE_BEDROCK
   delete process.env.CLAUDE_CODE_USE_VERTEX
 
@@ -146,6 +149,14 @@ export function applyProviderFlag(
       process.env.CLAUDE_CODE_USE_OPENAI = '1'
       process.env.OPENAI_BASE_URL ??= 'https://api.minimax.io/v1'
       process.env.OPENAI_MODEL ??= 'MiniMax-M2.5'
+      if (model) process.env.OPENAI_MODEL = model
+      break
+
+    case 'qiniu':
+      process.env.CLAUDE_CODE_USE_QINIU = '1'
+      process.env.CLAUDE_CODE_USE_OPENAI = '1'
+      process.env.OPENAI_BASE_URL ??= 'https://api.qnaigc.com/v1'
+      process.env.OPENAI_MODEL ??= 'deepseek-v3'
       if (model) process.env.OPENAI_MODEL = model
       break
   }
