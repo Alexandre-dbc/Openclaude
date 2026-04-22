@@ -11,6 +11,7 @@ import {
   buildCodexProfileEnv,
   buildGeminiProfileEnv,
   buildLaunchEnv,
+  buildQiniuProfileEnv,
   buildOllamaProfileEnv,
   buildOpenAIProfileEnv,
   clearPersistedCodexOAuthProfile,
@@ -23,6 +24,8 @@ import {
   saveProfileFile,
   sanitizeProviderConfigValue,
   selectAutoProfile,
+  DEFAULT_QINIU_BASE_URL,
+  DEFAULT_QINIU_MODEL,
   type ProfileFile,
 } from './providerProfile.ts'
 
@@ -404,6 +407,21 @@ test('gemini profiles require a key', () => {
   })
 
   assert.equal(env, null)
+})
+
+test('qiniu profiles use qiniu defaults and key env', () => {
+  const env = buildQiniuProfileEnv({
+    processEnv: {
+      QINIU_API_KEY: 'qiniu-live',
+    },
+  })
+
+  assert.deepEqual(env, {
+    OPENAI_BASE_URL: DEFAULT_QINIU_BASE_URL,
+    OPENAI_MODEL: DEFAULT_QINIU_MODEL,
+    OPENAI_API_KEY: 'qiniu-live',
+    QINIU_API_KEY: 'qiniu-live',
+  })
 })
 
 test('saveProfileFile writes a profile that loadProfileFile can read back', () => {

@@ -11,7 +11,10 @@ import {
   saveProfileFile,
   buildGeminiProfileEnv,
   buildMistralProfileEnv,
+  buildQiniuProfileEnv,
   buildOpenAIProfileEnv,
+  DEFAULT_QINIU_BASE_URL,
+  DEFAULT_QINIU_MODEL,
   type ProviderProfile as ProviderProfileStartup,
 } from './providerProfile.js'
 
@@ -33,6 +36,7 @@ export type ProviderPreset =
   | 'custom'
   | 'nvidia-nim'
   | 'minimax'
+  | 'qiniu'
   | 'atomic-chat'
 
 export type ProviderProfileInput = {
@@ -76,6 +80,8 @@ function sanitizeProfile(profile: ProviderProfile): ProviderProfile | null {
         ? 'mistral'
         : profile.provider === 'gemini'
           ? 'gemini'
+          : profile.provider === 'qiniu'
+            ? 'qiniu'
           : 'openai'
   const baseUrl = normalizeBaseUrl(profile.baseUrl)
   const model = trimValue(profile.model)
@@ -286,6 +292,15 @@ export function getProviderPresetDefaults(
         apiKey: process.env.MINIMAX_API_KEY ?? '',
         requiresApiKey: true,
       }
+    case 'qiniu':
+      return {
+        provider: 'qiniu',
+        name: 'Qiniu',
+        baseUrl: DEFAULT_QINIU_BASE_URL,
+        model: DEFAULT_QINIU_MODEL,
+        apiKey: process.env.QINIU_API_KEY ?? '',
+        requiresApiKey: true,
+      }
     case 'atomic-chat':
       return {
         provider: 'openai',
@@ -325,6 +340,7 @@ function hasProviderSelectionFlags(
     processEnv.CLAUDE_CODE_USE_OPENAI !== undefined ||
     processEnv.CLAUDE_CODE_USE_GEMINI !== undefined ||
     processEnv.CLAUDE_CODE_USE_MISTRAL !== undefined ||
+    processEnv.CLAUDE_CODE_USE_QINIU !== undefined ||
     processEnv.CLAUDE_CODE_USE_GITHUB !== undefined ||
     processEnv.CLAUDE_CODE_USE_BEDROCK !== undefined ||
     processEnv.CLAUDE_CODE_USE_VERTEX !== undefined ||
@@ -395,6 +411,7 @@ function hasConflictingProviderFlagsForProfile(
   return (
     processEnv.CLAUDE_CODE_USE_GEMINI !== undefined ||
     processEnv.CLAUDE_CODE_USE_MISTRAL !== undefined ||
+    processEnv.CLAUDE_CODE_USE_QINIU !== undefined ||
     processEnv.CLAUDE_CODE_USE_GITHUB !== undefined ||
     processEnv.CLAUDE_CODE_USE_BEDROCK !== undefined ||
     processEnv.CLAUDE_CODE_USE_VERTEX !== undefined ||
@@ -468,6 +485,23 @@ function isProcessEnvAlignedWithProfile(
     )
   }
 
+  if (profile.provider === 'qiniu') {
+    return (
+      processEnv.CLAUDE_CODE_USE_QINIU !== undefined &&
+      processEnv.CLAUDE_CODE_USE_OPENAI !== undefined &&
+      processEnv.CLAUDE_CODE_USE_GEMINI === undefined &&
+      processEnv.CLAUDE_CODE_USE_MISTRAL === undefined &&
+      processEnv.CLAUDE_CODE_USE_GITHUB === undefined &&
+      processEnv.CLAUDE_CODE_USE_BEDROCK === undefined &&
+      processEnv.CLAUDE_CODE_USE_VERTEX === undefined &&
+      processEnv.CLAUDE_CODE_USE_FOUNDRY === undefined &&
+      sameOptionalEnvValue(processEnv.OPENAI_BASE_URL, profile.baseUrl) &&
+      sameOptionalEnvValue(processEnv.OPENAI_MODEL, profile.model) &&
+      (!includeApiKey ||
+        sameOptionalEnvValue(processEnv.QINIU_API_KEY, profile.apiKey))
+    )
+  }
+
   return (
     processEnv.CLAUDE_CODE_USE_OPENAI !== undefined &&
     processEnv.CLAUDE_CODE_USE_GEMINI === undefined &&
@@ -501,6 +535,7 @@ export function clearProviderProfileEnvFromProcessEnv(
   delete processEnv.CLAUDE_CODE_USE_OPENAI
   delete processEnv.CLAUDE_CODE_USE_GEMINI
   delete processEnv.CLAUDE_CODE_USE_MISTRAL
+  delete processEnv.CLAUDE_CODE_USE_QINIU
   delete processEnv.CLAUDE_CODE_USE_GITHUB
   delete processEnv.CLAUDE_CODE_USE_BEDROCK
   delete processEnv.CLAUDE_CODE_USE_VERTEX
@@ -527,6 +562,7 @@ export function clearProviderProfileEnvFromProcessEnv(
   delete processEnv.MISTRAL_MODEL
   delete processEnv.MISTRAL_BASE_URL
   delete processEnv.MISTRAL_API_KEY
+  delete processEnv.QINIU_API_KEY
 
   // Clear provider-specific API keys
   delete processEnv.MINIMAX_API_KEY
@@ -587,6 +623,22 @@ export function applyProviderProfileToProcessEnv(profile: ProviderProfile): void
     delete process.env.OPENAI_BASE_URL
     delete process.env.OPENAI_API_KEY
     delete process.env.OPENAI_MODEL
+    return
+  }
+
+  if (profile.provider === 'qiniu') {
+    process.env.CLAUDE_CODE_USE_QINIU = '1'
+    process.env.CLAUDE_CODE_USE_OPENAI = '1'
+    process.env.OPENAI_BASE_URL = profile.baseUrl
+    process.env.OPENAI_MODEL = getPrimaryModel(profile.model)
+
+    if (profile.apiKey) {
+      process.env.QINIU_API_KEY = profile.apiKey
+      process.env.OPENAI_API_KEY = profile.apiKey
+    } else {
+      delete process.env.QINIU_API_KEY
+      delete process.env.OPENAI_API_KEY
+    }
     return
   }
 
@@ -883,6 +935,15 @@ export function setActiveProviderProfile(
       case 'mistral':
         return (
           buildMistralProfileEnv({
+            model: activeProfile.model,
+            baseUrl: activeProfile.baseUrl,
+            apiKey: activeProfile.apiKey,
+            processEnv: process.env,
+          }) ?? null
+        )
+      case 'qiniu':
+        return (
+          buildQiniuProfileEnv({
             model: activeProfile.model,
             baseUrl: activeProfile.baseUrl,
             apiKey: activeProfile.apiKey,

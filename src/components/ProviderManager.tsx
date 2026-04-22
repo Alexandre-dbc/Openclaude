@@ -1295,6 +1295,11 @@ export function ProviderManager({ mode, onDone }: Props): React.ReactNode {
         description: 'DeepSeek OpenAI-compatible endpoint',
       },
       {
+        value: 'qiniu',
+        label: 'Qiniu',
+        description: 'Qiniu OpenAI-compatible endpoint',
+      },
+      {
         value: 'gemini',
         label: 'Google Gemini',
         description: 'Gemini OpenAI-compatible endpoint',

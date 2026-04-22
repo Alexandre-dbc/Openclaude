@@ -361,6 +361,10 @@ function getCodexModelOptions(): ModelOption[] {
 
 import { getAllCopilotModels } from './copilotModels.js'
 
+function isOpenAICompatibleAdditionalScope(scope: string | null): boolean {
+  return scope?.startsWith('openai:') === true || scope?.startsWith('qiniu:') === true
+}
+
 function getCopilotModelOptions(): ModelOption[] {
   return getAllCopilotModels().map(m => ({
     value: m.id,
@@ -470,7 +474,7 @@ function getModelOptionsBase(fastMode = false): ModelOption[] {
     return standardOptions
   }
 
-  if (getAdditionalModelOptionsCacheScope()?.startsWith('openai:')) {
+  if (isOpenAICompatibleAdditionalScope(getAdditionalModelOptionsCacheScope())) {
     const activeOpenAIOptions = getActiveOpenAIModelOptionsCache()
     return [
       getDefaultOptionForUser(fastMode),

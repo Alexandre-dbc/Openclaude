@@ -54,6 +54,10 @@ type BootstrapCachePayload = {
   additionalModelOptionsScope: string
 }
 
+function isOpenAICompatibleAdditionalScope(scope: string | null): boolean {
+  return scope?.startsWith('openai:') === true || scope?.startsWith('qiniu:') === true
+}
+
 async function fetchBootstrapAPI(): Promise<BootstrapResponse | null> {
   if (isEssentialTrafficOnly()) {
     logForDebugging('[Bootstrap] Skipped: Nonessential traffic disabled')
@@ -137,14 +141,18 @@ async function fetchBootstrapAPI(): Promise<BootstrapResponse | null> {
 
 async function fetchLocalOpenAIModelOptions(): Promise<BootstrapCachePayload | null> {
   const scope = getAdditionalModelOptionsCacheScope()
-  if (!scope?.startsWith('openai:')) {
+  if (!scope || !isOpenAICompatibleAdditionalScope(scope)) {
     return null
   }
 
   const { baseUrl } = resolveProviderRequest()
+  const apiKey =
+    scope.startsWith('qiniu:')
+      ? (process.env.QINIU_API_KEY ?? process.env.OPENAI_API_KEY)
+      : process.env.OPENAI_API_KEY
   const models = await listOpenAICompatibleModels({
     baseUrl,
-    apiKey: process.env.OPENAI_API_KEY,
+    apiKey,
   })
 
   if (models === null) {
@@ -182,7 +190,7 @@ export async function fetchBootstrapData(): Promise<void> {
         additionalModelOptions: response.additional_model_options ?? [],
         additionalModelOptionsScope: scope,
       }
-    } else if (scope?.startsWith('openai:')) {
+    } else if (isOpenAICompatibleAdditionalScope(scope)) {
       payload = await fetchLocalOpenAIModelOptions()
       if (!payload) return
     } else {

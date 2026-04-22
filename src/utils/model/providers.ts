@@ -1,6 +1,7 @@
 import type { AnalyticsMetadata_I_VERIFIED_THIS_IS_NOT_CODE_OR_FILEPATHS } from '../../services/analytics/index.js'
 import { shouldUseCodexTransport } from '../../services/api/providerConfig.js'
 import { isEnvTruthy } from '../envUtils.js'
+import { isQiniuOpenAICompatibleBaseUrl } from '../providerDiscovery.js'
 
 export type APIProvider =
   | 'firstParty'
@@ -8,6 +9,7 @@ export type APIProvider =
   | 'vertex'
   | 'foundry'
   | 'openai'
+  | 'qiniu'
   | 'gemini'
   | 'github'
   | 'codex'
@@ -18,6 +20,17 @@ export type APIProvider =
 export function getAPIProvider(): APIProvider {
   if (isEnvTruthy(process.env.NVIDIA_NIM)) {
     return 'nvidia-nim'
+  }
+
+  const openAICompatibleBaseUrl =
+    process.env.OPENAI_BASE_URL ?? process.env.OPENAI_API_BASE
+  if (
+    isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU) ||
+    isEnvTruthy(process.env.QINIU_API_KEY) ||
+    (isEnvTruthy(process.env.CLAUDE_CODE_USE_OPENAI) &&
+      isQiniuOpenAICompatibleBaseUrl(openAICompatibleBaseUrl))
+  ) {
+    return 'qiniu'
   }
   if (isEnvTruthy(process.env.MINIMAX_API_KEY)) {
     return 'minimax'
