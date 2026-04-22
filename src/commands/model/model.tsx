@@ -283,8 +283,13 @@ function haveSameModelOptions(left: ModelOption[], right: ModelOption[]): boolea
     return other !== undefined && option.value === other.value && option.label === other.label && option.description === other.description && option.descriptionForModel === other.descriptionForModel;
   });
 }
+
+function isOpenAICompatibleAdditionalScope(scope: string | null): boolean {
+  return scope?.startsWith('openai:') === true || scope?.startsWith('qiniu:') === true
+}
+
 async function refreshOpenAIModelOptionsCache(): Promise<void> {
-  if (!getAdditionalModelOptionsCacheScope()?.startsWith('openai:')) {
+  if (!isOpenAICompatibleAdditionalScope(getAdditionalModelOptionsCacheScope())) {
     return;
   }
   try {
@@ -321,7 +326,7 @@ export const call: LocalJSXCommandCall = async (onDone, _context, args) => {
     });
     return <SetModelAndClose args={args} onDone={onDone} />;
   }
-  if (getAdditionalModelOptionsCacheScope()?.startsWith('openai:')) {
+  if (isOpenAICompatibleAdditionalScope(getAdditionalModelOptionsCacheScope())) {
     void refreshOpenAIModelOptionsCache();
   }
   return <ModelPickerWrapper onDone={onDone} />;

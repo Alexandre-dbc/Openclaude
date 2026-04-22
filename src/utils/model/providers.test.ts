@@ -112,6 +112,16 @@ test('official OpenAI base URLs now keep provider detection on openai for aliase
   expect(getAPIProvider()).toBe('openai')
 })
 
+test('qnaigc hostnames auto-detect qiniu provider in openai-compatible mode', async () => {
+  clearProviderEnv()
+  process.env.CLAUDE_CODE_USE_OPENAI = '1'
+  process.env.OPENAI_BASE_URL = 'https://api.qnaigc.com/v1'
+  process.env.OPENAI_MODEL = 'deepseek-v3'
+
+  const { getAPIProvider } = await importFreshProvidersModule()
+  expect(getAPIProvider()).toBe('qiniu')
+})
+
 // isGithubNativeAnthropicMode
 
 test('isGithubNativeAnthropicMode: false when CLAUDE_CODE_USE_GITHUB is not set', async () => {

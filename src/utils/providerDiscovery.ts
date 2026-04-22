@@ -144,6 +144,16 @@ export function getOpenAICompatibleModelsBaseUrl(baseUrl?: string): string {
   ).replace(/\/+$/, '')
 }
 
+export function isQiniuOpenAICompatibleBaseUrl(baseUrl?: string): boolean {
+  try {
+    const parsed = new URL(getOpenAICompatibleModelsBaseUrl(baseUrl))
+    const hostname = parsed.hostname.toLowerCase()
+    return hostname === 'qnaigc.com' || hostname.endsWith('.qnaigc.com')
+  } catch {
+    return false
+  }
+}
+
 export function getLocalOpenAICompatibleProviderLabel(baseUrl?: string): string {
   try {
     const parsed = new URL(getOpenAICompatibleModelsBaseUrl(baseUrl))

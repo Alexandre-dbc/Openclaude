@@ -294,7 +294,7 @@ export function getProviderPresetDefaults(
     case 'qiniu':
       return {
         provider: 'qiniu',
-        name: 'qiniu',
+        name: 'Qiniu',
         baseUrl: DEFAULT_QINIU_BASE_URL,
         model: DEFAULT_QINIU_MODEL,
         apiKey: process.env.QINIU_API_KEY ?? '',

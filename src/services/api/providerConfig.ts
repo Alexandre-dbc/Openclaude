@@ -342,6 +342,15 @@ function isLikelyOllamaEndpoint(baseUrl: string): boolean {
   }
 }
 
+function isQiniuBaseUrl(baseUrl: string): boolean {
+  try {
+    const hostname = new URL(baseUrl).hostname.toLowerCase()
+    return hostname === 'qnaigc.com' || hostname.endsWith('.qnaigc.com')
+  } catch {
+    return false
+  }
+}
+
 export function getLocalProviderRetryBaseUrls(baseUrl: string): string[] {
   if (!isLocalProviderUrl(baseUrl)) {
     return []
@@ -484,8 +493,6 @@ export function resolveProviderRequest(options?: {
     options?.model?.trim() ||
     (isMistralMode
       ? process.env.MISTRAL_MODEL?.trim()
-      : isQiniuMode
-      ? process.env.OPENAI_MODEL?.trim()
       : process.env.OPENAI_MODEL?.trim()) ||
     (isGeminiMode
       ? process.env.GEMINI_MODEL?.trim()
@@ -509,8 +516,6 @@ export function resolveProviderRequest(options?: {
     ? normalizedMistralEnvBaseUrl
     : isGeminiMode
     ? normalizedGeminiEnvBaseUrl
-    : isQiniuMode
-    ? asNamedEnvUrl(process.env.OPENAI_BASE_URL, 'OPENAI_BASE_URL')
     : asNamedEnvUrl(process.env.OPENAI_BASE_URL, 'OPENAI_BASE_URL')
 
   // In Mistral mode, a literal "undefined" MISTRAL_BASE_URL is treated as
@@ -610,13 +615,12 @@ export function resolveProviderRequest(options?: {
 }
 
 export function getAdditionalModelOptionsCacheScope(): string | null {
-  if (
-    !isEnvTruthy(process.env.CLAUDE_CODE_USE_OPENAI) &&
-    !isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU)
-  ) {
+  const isOpenAIMode = isEnvTruthy(process.env.CLAUDE_CODE_USE_OPENAI)
+  const isQiniuMode = isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU)
+
+  if (!isOpenAIMode && !isQiniuMode) {
     if (!isEnvTruthy(process.env.CLAUDE_CODE_USE_GEMINI) &&
         !isEnvTruthy(process.env.CLAUDE_CODE_USE_MISTRAL) &&
-        !isEnvTruthy(process.env.CLAUDE_CODE_USE_QINIU) &&
         !isEnvTruthy(process.env.CLAUDE_CODE_USE_GITHUB) &&
         !isEnvTruthy(process.env.CLAUDE_CODE_USE_BEDROCK) &&
         !isEnvTruthy(process.env.CLAUDE_CODE_USE_VERTEX) &&
@@ -629,6 +633,10 @@ export function getAdditionalModelOptionsCacheScope(): string | null {
   const request = resolveProviderRequest()
   if (request.transport !== 'chat_completions') {
     return null
+  }
+
+  if (isQiniuMode || isQiniuBaseUrl(request.baseUrl)) {
+    return `qiniu:${request.baseUrl.toLowerCase()}`
   }
 
   if (!isLocalProviderUrl(request.baseUrl)) {

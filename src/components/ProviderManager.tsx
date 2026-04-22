@@ -1029,8 +1029,8 @@ export function ProviderManager({ mode, onDone }: Props): React.ReactNode {
       },
       {
         value: 'qiniu',
-        label: 'qiniu',
-        description: 'qiniu OpenAI-compatible endpoint',
+        label: 'Qiniu',
+        description: 'Qiniu OpenAI-compatible endpoint',
       },
       {
         value: 'gemini',

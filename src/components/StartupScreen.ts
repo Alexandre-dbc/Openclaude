@@ -112,7 +112,7 @@ function detectProvider(): { name: string; model: string; baseUrl: string; isLoc
   if (useQiniu) {
     const model = process.env.OPENAI_MODEL || 'deepseek-v3'
     const baseUrl = process.env.OPENAI_BASE_URL || 'https://api.qnaigc.com/v1'
-    return { name: 'qiniu', model, baseUrl, isLocal: false }
+    return { name: 'Qiniu', model, baseUrl, isLocal: false }
   }
 
   if (useOpenAI) {

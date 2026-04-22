@@ -10,12 +10,14 @@ import {
 
 const originalEnv = {
   CLAUDE_CODE_USE_OPENAI: process.env.CLAUDE_CODE_USE_OPENAI,
+  CLAUDE_CODE_USE_QINIU: process.env.CLAUDE_CODE_USE_QINIU,
   OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
   OPENAI_MODEL: process.env.OPENAI_MODEL,
 }
 
 afterEach(() => {
   process.env.CLAUDE_CODE_USE_OPENAI = originalEnv.CLAUDE_CODE_USE_OPENAI
+  process.env.CLAUDE_CODE_USE_QINIU = originalEnv.CLAUDE_CODE_USE_QINIU
   process.env.OPENAI_BASE_URL = originalEnv.OPENAI_BASE_URL
   process.env.OPENAI_MODEL = originalEnv.OPENAI_MODEL
 })
@@ -80,10 +82,22 @@ test('keeps codex alias models on chat completions for local openai-compatible p
 
 test('skips local model cache scope for remote openai-compatible providers', () => {
   process.env.CLAUDE_CODE_USE_OPENAI = '1'
+  delete process.env.CLAUDE_CODE_USE_QINIU
   process.env.OPENAI_BASE_URL = 'https://api.openai.com/v1'
   process.env.OPENAI_MODEL = 'gpt-4o'
 
   expect(getAdditionalModelOptionsCacheScope()).toBeNull()
+})
+
+test('creates a cache scope for qiniu providers on qnaigc hostnames', () => {
+  process.env.CLAUDE_CODE_USE_OPENAI = '1'
+  delete process.env.CLAUDE_CODE_USE_QINIU
+  process.env.OPENAI_BASE_URL = 'https://api.qnaigc.com/v1'
+  process.env.OPENAI_MODEL = 'deepseek-v3'
+
+  expect(getAdditionalModelOptionsCacheScope()).toBe(
+    'qiniu:https://api.qnaigc.com/v1',
+  )
 })
 
 test('derives local retry base URLs with /v1 and loopback fallback candidates', () => {
